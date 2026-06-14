@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="id">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DSS Irigasi Pintar Energi Surya</title>
+    <meta name="description"
+        content="Sistem Pendukung Keputusan Irigasi Pintar Berbasis Energi Surya menggunakan metode Simple Additive Weighting (SAW)">
+    <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+    <header>
+        <div class="header-content">
+            <img src="assets/logo.png" alt="Logo Universitas Bosowa" class="logo">
+            <div>
+                <h1>Sistem Pendukung Keputusan Irigasi Pintar</h1>
+                <p>Berbasis Energi Surya Menggunakan Metode SAW</p>
+                <p class="identity">Muhammad Alfahraby | NIM: 4523048073</p>
+            </div>
+        </div>
+    </header>
+
+    <main>
+
+        <section class="card">
+            <h2>Deskripsi Sistem</h2>
+            <p>
+                Sistem ini merupakan Decision Support System (DSS) untuk membantu menentukan keputusan
+                irigasi pintar berbasis energi surya. Keputusan yang dianalisis meliputi jadwal penyiraman,
+                intensitas air, zona irigasi berdasarkan jenis tanaman, dan pemilihan pompa tenaga surya.
+                Metode yang digunakan adalah Simple Additive Weighting (SAW) karena metode ini dapat
+                membandingkan beberapa alternatif berdasarkan kriteria dan bobot yang telah ditentukan.
+            </p>
+        </section>
+
+        <section class="card info-grid">
+            <div>
+                <h2>Keputusan yang Digunakan</h2>
+                <ul>
+                    <li>Menentukan prioritas jadwal penyiraman tanaman.</li>
+                    <li>Menentukan intensitas air yang diberikan.</li>
+                    <li>Menentukan pompa tenaga surya yang sesuai.</li>
+                    <li>Menentukan zona irigasi berbeda berdasarkan jenis tanaman.</li>
+                </ul>
+            </div>
+            <div>
+                <h2>Metode DSS</h2>
+                <p>
+                    Metode SAW menghitung nilai akhir setiap alternatif melalui proses normalisasi dan
+                    perkalian bobot. Alternatif dengan nilai akhir tertinggi menjadi keputusan terbaik.
+                </p>
+            </div>
+        </section>
+
+        <!-- TABEL ALTERNATIF -->
+        <section class="card" id="section-alternatif">
+            <div class="section-header">
+                <h2>Data Alternatif Jadwal dan Zona Irigasi</h2>
+                <button class="btn btn-add" onclick="openFormAlternatif()">Tambah Alternatif</button>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Zona / Jenis Tanaman</th>
+                            <th>Jadwal Penyiraman</th>
+                            <th>Intensitas Air</th>
+                            <th>Pompa Tenaga Surya</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelAlternatif"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TABEL KRITERIA -->
+        <section class="card" id="section-kriteria">
+            <div class="section-header">
+                <h2>Data Kriteria dan Bobot</h2>
+                <button class="btn btn-add" onclick="openFormKriteria()">Tambah Kriteria</button>
+            </div>
+            <p class="note">Total bobot = <strong id="totalBobot"></strong>. Jenis benefit berarti nilai semakin besar
+                semakin baik, sedangkan cost berarti nilai semakin kecil semakin baik.</p>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Kode</th>
+                            <th>Kriteria</th>
+                            <th>Bobot</th>
+                            <th>Jenis</th>
+                            <th>Alasan Penggunaan</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelKriteria"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TABEL NILAI ALTERNATIF (MATRIKS) -->
+        <section class="card" id="section-nilai">
+            <div class="section-header">
+                <h2>Matriks Nilai Alternatif</h2>
+                <button class="btn btn-add" onclick="openFormNilai()">Tambah Nilai</button>
+            </div>
+            <p class="note">Nilai berikut menjadi input utama dalam proses perhitungan DSS.</p>
+            <div class="table-wrapper">
+                <table>
+                    <thead id="theadMatriks">
+                        <tr>
+                            <th>Alternatif</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelMatriks"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- CHART PROFIL NILAI ALTERNATIF -->
+        <section class="card" id="section-chart-nilai">
+            <div class="section-header">
+                <h2>Profil Nilai Alternatif per Kriteria</h2>
+            </div>
+            <p class="note">Visualisasi nilai tiap alternatif terhadap masing-masing kriteria.</p>
+            <div class="chart-wrapper">
+                <canvas id="chartNilaiAlternatif"></canvas>
+            </div>
+            <p class="chart-conclusion"><strong>Kesimpulan:</strong> Berdasarkan grafik, setiap alternatif memiliki keunggulan pada kriteria tertentu. Data ini digunakan sebagai dasar awal sebelum dilakukan proses normalisasi, pembobotan, dan perangkingan menggunakan metode SAW.</p>
+        </section>
+
+        <!-- PERHITUNGAN SAW -->
+        <section class="card">
+            <h2>Proses Perhitungan Metode SAW</h2>
+            <div class="formula-box">
+                <p><strong>Rumus normalisasi benefit:</strong> r<sub>ij</sub> = x<sub>ij</sub> / max(x<sub>ij</sub>)</p>
+                <p><strong>Rumus normalisasi cost:</strong> r<sub>ij</sub> = min(x<sub>ij</sub>) / x<sub>ij</sub></p>
+                <p><strong>Rumus nilai akhir:</strong> V<sub>i</sub> = Sum (r<sub>ij</sub> * w<sub>j</sub>)</p>
+            </div>
+            <div id="nilaiPembanding" class="summary-box"></div>
+        </section>
+
+        <!-- NORMALISASI -->
+        <section class="card">
+            <h2>Hasil Normalisasi</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead id="theadNormalisasi">
+                        <tr>
+                            <th>Alternatif</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelNormalisasi"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- TERBOBOT -->
+        <section class="card">
+            <h2>Proses Perhitungan Nilai Terbobot</h2>
+            <p class="note">Setiap nilai normalisasi dikalikan dengan bobot kriteria, kemudian dijumlahkan menjadi nilai
+                akhir.</p>
+            <div class="table-wrapper">
+                <table>
+                    <thead id="theadTerbobot">
+                        <tr>
+                            <th>Alternatif</th>
+                            <th>Nilai Akhir</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelTerbobot"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- RANKING -->
+        <section class="card">
+            <h2>Hasil Perangkingan Keputusan Terbaik</h2>
+            <div class="table-wrapper">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ranking</th>
+                            <th>Kode</th>
+                            <th>Zona / Alternatif</th>
+                            <th>Jadwal</th>
+                            <th>Pompa</th>
+                            <th>Nilai Akhir</th>
+                            <th>Keputusan</th>
+                        </tr>
+                    </thead>
+                    <tbody id="tabelRanking"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <section class="card result">
+            <h2>Keputusan Terbaik</h2>
+            <p id="hasilTerbaik"></p>
+        </section>
+
+    </main>
+
+    <footer>
+        <p>Project-Based Learning DSS | Sistem Irigasi Pintar Berbasis DSS dan Energi Surya</p>
+    </footer>
+
+    <!-- TOAST CONTAINER -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- MODAL KONFIRMASI DELETE -->
+    <div class="modal-overlay" id="deleteModal">
+        <div class="modal-content">
+            <h3>Konfirmasi Hapus</h3>
+            <p id="deleteModalMsg">Apakah Anda yakin ingin menghapus data ini?</p>
+            <div class="modal-actions">
+                <button class="btn btn-secondary" onclick="closeDeleteModal()">Batal</button>
+                <button class="btn btn-danger" id="deleteModalConfirm">Hapus</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL FORM ALTERNATIF -->
+    <div class="modal-overlay" id="formAlternatifModal">
+        <div class="form-modal-content">
+            <h3 id="formAlternatifTitle">Tambah Alternatif</h3>
+            <form id="formAlternatif" onsubmit="submitAlternatif(event)">
+                <input type="hidden" id="altEditId">
+                <div class="form-group">
+                    <label>Kode</label>
+                    <input type="text" id="altKode" readonly>
+                </div>
+                <div class="form-group">
+                    <label>Zona / Jenis Tanaman</label>
+                    <select id="altZona" required onchange="updateAlternatifNama()">
+                        <option value="">-- Pilih Zona --</option>
+                        <option value="Cabai">Cabai</option>
+                        <option value="Tomat">Tomat</option>
+                        <option value="Padi">Padi</option>
+                        <option value="Sayuran">Sayuran</option>
+                        <option value="Jagung">Jagung</option>
+                        <option value="Kangkung">Kangkung</option>
+                        <option value="Sawi">Sawi</option>
+                        <option value="Terong">Terong</option>
+                        <option value="Timun">Timun</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Nama Alternatif</label>
+                    <input type="text" id="altNama" readonly required>
+                </div>
+                <div class="form-group">
+                    <label>Jadwal Penyiraman</label>
+                    <select id="altJadwal" required onchange="updateAlternatifNama()">
+                        <option value="">-- Pilih Jadwal --</option>
+                        <option value="06.00 - 07.00">Pagi: 06.00 - 07.00</option>
+                        <option value="07.00 - 08.00">Pagi 2: 07.00 - 08.00</option>
+                        <option value="11.00 - 12.00">Siang: 11.00 - 12.00</option>
+                        <option value="15.00 - 16.00">Sore: 15.00 - 16.00</option>
+                        <option value="16.00 - 17.00">Sore 2: 16.00 - 17.00</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Intensitas Air</label>
+                    <select id="altIntensitas" required>
+                        <option value="">-- Pilih Intensitas --</option>
+                        <option value="Rendah-sedang (+/- 8 liter/menit)">Rendah-sedang (+/- 8 liter/menit)</option>
+                        <option value="Sedang (+/- 10 liter/menit)">Sedang (+/- 10 liter/menit)</option>
+                        <option value="Sedang (+/- 12 liter/menit)">Sedang (+/- 12 liter/menit)</option>
+                        <option value="Tinggi (+/- 18 liter/menit)">Tinggi (+/- 18 liter/menit)</option>
+                        <option value="Sangat tinggi (+/- 25 liter/menit)">Sangat tinggi (+/- 25 liter/menit)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Pompa Tenaga Surya</label>
+                    <select id="altPompa" required>
+                        <option value="">-- Pilih Pompa --</option>
+                        <option value="Pompa DC 12V 45W">Pompa DC 12V 45W</option>
+                        <option value="Pompa DC 12V 50W">Pompa DC 12V 50W</option>
+                        <option value="Pompa DC 12V 60W">Pompa DC 12V 60W</option>
+                        <option value="Pompa DC 12V 80W">Pompa DC 12V 80W</option>
+                        <option value="Pompa DC 24V 100W">Pompa DC 24V 100W</option>
+                        <option value="Pompa DC 24V 150W">Pompa DC 24V 150W</option>
+                        <option value="Pompa DC 24V 180W">Pompa DC 24V 180W</option>
+                        <option value="Pompa DC 24V 250W">Pompa DC 24V 250W</option>
+                    </select>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeFormAlternatif()">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FORM KRITERIA -->
+    <div class="modal-overlay" id="formKriteriaModal">
+        <div class="form-modal-content">
+            <h3 id="formKriteriaTitle">Tambah Kriteria</h3>
+            <form id="formKriteria" onsubmit="submitKriteria(event)">
+                <input type="hidden" id="kritEditId">
+                <div class="form-group">
+                    <label>Kode</label>
+                    <input type="text" id="kritKode" required placeholder="Contoh: C1">
+                </div>
+                <div class="form-group">
+                    <label>Nama Kriteria</label>
+                    <input type="text" id="kritNama" required placeholder="Contoh: Kelembaban Tanah">
+                </div>
+                <div class="form-group">
+                    <label>Bobot (0 - 1)</label>
+                    <select id="kritBobot" required>
+                        <option value="" disabled selected>Pilih bobot...</option>
+                        <option value="0.1">0.10</option>
+                        <option value="0.2">0.20</option>
+                        <option value="0.3">0.30</option>
+                        <option value="0.4">0.40</option>
+                        <option value="0.5">0.50</option>
+                        <option value="0.6">0.60</option>
+                        <option value="0.7">0.70</option>
+                        <option value="0.8">0.80</option>
+                        <option value="0.9">0.90</option>
+                        <option value="1">1.00</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Jenis</label>
+                    <select id="kritJenis" required>
+                        <option value="benefit">Benefit</option>
+                        <option value="cost">Cost</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Alasan Penggunaan</label>
+                    <textarea id="kritAlasan" required placeholder="Alasan mengapa kriteria ini digunakan"></textarea>
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeFormKriteria()">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL FORM NILAI ALTERNATIF -->
+    <div class="modal-overlay" id="formNilaiModal">
+        <div class="form-modal-content">
+            <h3 id="formNilaiTitle">Tambah Nilai Alternatif</h3>
+            <form id="formNilai" onsubmit="submitNilai(event)">
+                <input type="hidden" id="nilaiEditId">
+                <div class="form-group">
+                    <label>Alternatif</label>
+                    <select id="nilaiAltId" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Kriteria</label>
+                    <select id="nilaiKritId" required></select>
+                </div>
+                <div class="form-group">
+                    <label>Nilai</label>
+                    <input type="number" id="nilaiNilai" required step="0.01" placeholder="Contoh: 80">
+                </div>
+                <div class="modal-actions">
+                    <button type="button" class="btn btn-secondary" onclick="closeFormNilai()">Batal</button>
+                    <button type="submit" class="btn btn-primary">Simpan</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4"></script>
+    <script src="script.js"></script>
+</body>
+
+</html>
